@@ -1,0 +1,83 @@
+import os
+from dotenv import load_dotenv
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer,OAuth2PasswordRequestForm
+from pydantic import BaseModel
+from datetime import datetime, timedelta,timezone
+from database import Sessionlocal
+from models import User
+from sqlalchemy.orm import Session
+from fastapi.responses import JSONResponse
+from passlib.context import CryptContext
+from typing import Annotated
+from jose import jwt,JWTError
+from router.admin import verify_admin
+from schemas.student import userCreate
+from dependencies import create_access_token, authenticate_user, db_dependency, user_dependency
+
+router = APIRouter()
+
+bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated = "auto")
+OAuth2_bearer = OAuth2PasswordBearer(tokenUrl = "/admin/auth/login")
+
+load_dotenv()
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = 'HS256'
+
+    
+
+
+def hash_password(password: str):
+    return bcrypt_context.hash(password)
+
+
+@router.post("/student/register")
+def register_user(user_data: userCreate, db: db_dependency):
+    existing_user = db.query(User).filter(User.email == user_data.email).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="User with this email already exists")
+
+    hashed_password = hash_password(user_data.password)
+    new_user = User(
+        name = user_data.name,
+        roll = user_data.roll,
+        department = user_data.department,
+        email = user_data.email,
+        password = hashed_password
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return {"message": "User registered successfully", "user_id": new_user.id}
+
+
+@router.post("/admin/register/student", dependencies = [Depends(verify_admin)])
+def register_student(student_data: userCreate, db: db_dependency):
+    existing_user = db.query(User).filter(User.email == student_data.email).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Student with this email already exists")
+
+    hashed_password = hash_password(student_data.password)
+    new_student = User(
+        name = student_data.name,
+        roll = student_data.roll,
+        department = student_data.department,
+        email = student_data.email,
+        password = hashed_password,
+        role = "Student"
+    )
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
+    return {"message": "Student registered successfully", "student_id": new_student.id}
+
+
+@router.post("/admin/auth/login")
+def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm, Depends()]):
+    user = authenticate_user(form_data.username, form_data.password,db)
+    if not  user:
+        raise HTTPException(status_code=401 , detail='Incorrect email or password')
+    token = create_access_token(user.email, user.id,user.role, timedelta(minutes = 60))
+    return {"message": "Student login successful","access_token": token}

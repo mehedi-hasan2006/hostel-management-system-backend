@@ -1,0 +1,6 @@
+.env
+**/__pycache__/
+**/*.py[cod]
+seed_admin.py
+pytest.ini
+*.sqlite3

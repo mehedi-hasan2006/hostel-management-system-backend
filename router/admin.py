@@ -1,0 +1,143 @@
+from decimal import Decimal
+from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from schemas.student import  StudentOut
+from dependencies import db_dependency, user_dependency
+from database import Sessionlocal
+from models import Room, Student
+
+router = APIRouter()
+
+
+def get_db():
+    db = Sessionlocal()
+    try:
+        yield db
+    finally:
+        db.close
+
+
+
+
+def verify_admin(current_user: user_dependency):
+    if current_user.get("role") != "Admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Admin access required",
+        )
+    return current_user
+
+
+class RoomCreate(BaseModel):
+    room_number: str
+    capacity: int
+    rent_per_seat: Decimal
+
+
+class StudentCreate(BaseModel):
+    name: str
+    roll: str
+    department: str
+    phone: str
+    guardian_name: str | None = None
+    guardian_phone: str | None = None
+    address: str | None = None
+    
+
+@router.post("/rooms", status_code = status.HTTP_201_CREATED)
+def create_room(room_data: RoomCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+    existing = db.query(Room).filter(Room.room_number == room_data.room_number).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Room number already exists",
+        )
+
+    new_room = Room(
+        room_number=room_data.room_number,
+        capacity=room_data.capacity,
+        rent_per_seat=room_data.rent_per_seat,
+        status="Available",
+    )
+    db.add(new_room)
+    db.commit()
+    db.refresh(new_room)
+
+    return {
+        "status_code": 201,
+        "message": "Room created successfully",
+        "data": {
+            "id": new_room.id,
+            "room_number": new_room.room_number,
+            "capacity": new_room.capacity,
+            "rent_per_seat": str(new_room.rent_per_seat),
+            "status": new_room.status,
+        },
+    }
+
+
+@router.get("/rooms", status_code = status.HTTP_200_OK)
+def list_rooms(db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+    rooms = db.query(Room).all()
+    return {
+        "status_code": 200,
+        "message": "Rooms fetched successfully",
+        "data": [
+            {
+                "id": r.id,
+                "room_number": r.room_number,
+                "capacity": r.capacity,
+                "rent_per_seat": str(r.rent_per_seat),
+                "status": r.status,
+            }
+            for r in rooms
+        ],
+    }
+
+
+@router.post("/students", dependencies=[Depends(verify_admin)], status_code = status.HTTP_201_CREATED)
+def create_student(student_data: StudentCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+    exsisting_student = db.query(Student).filter(Student.roll == student_data.roll).first()
+    if exsisting_student:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Student with this roll number already exists",
+        )
+    new_student = Student(
+        name = student_data.name,
+        roll = student_data.roll,
+        department = student_data.department,
+        phone = student_data.phone,
+        guardian_name = student_data.guardian_name,
+        guardian_phone = student_data.guardian_phone,
+        address = student_data.address,
+        is_active = True,
+    )
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
+    return {
+        "status_code": 201,
+        "message": "Student added successfully",
+        "data": {
+            "id": new_student.id,
+            "name": new_student.name,
+            "roll": new_student.roll,
+            "department": new_student.department,
+            "phone": new_student.phone,
+            "is_active": new_student.is_active,
+        },
+    }
+    
+@router.put("/students/{student_id}", response_model = StudentOut)
+def update_student(student_id: int, student_data: StudentCreate, db: db_dependency, admin: Annotated[dict, Depends(verify_admin)]):
+    student = db.query(Student).filter(Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail ="Student not found")
+    student.is_active = False
+    db.commit()
+    db.refresh(student)
+    return{"message": "Student updated"}

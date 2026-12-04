@@ -1,0 +1,82 @@
+from sqlalchemy import Column, Integer, String, DateTime, Numeric
+from database import Base
+from decimal import Decimal
+from sqlalchemy import Float, ForeignKey,Date, Boolean
+from datetime import date, datetime
+from typing import Optional
+from sqlalchemy.orm import relationship
+
+
+class User(Base):
+    __tablename__ = "users"
+    
+    id = Column(Integer, primary_key = True)
+    name = Column(String(100), nullable = False)
+    roll = Column(String(10), unique=True, index=True, nullable=True)
+    department = Column(String(100), nullable= True)
+    email = Column(String(180), unique=True, index=True)
+    password = Column("hashed_password", String(255))
+    role = Column(String(30), default = "Student")
+    
+
+
+class Student(Base):
+    __tablename__ = "students"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    roll = Column(String(10), unique = True, index = True, nullable=False)
+    department = Column(String(100), nullable=False)
+    phone = Column(String(20), index= True ,nullable=False)
+    guardian_name = Column(String(100))
+    guardian_phone = Column(String(20))
+    address = Column(String(255))
+    is_active = Column(Boolean, default=True)
+    
+    allocations = relationship("Allocation", back_populates="student")
+    bills = relationship("Bill", back_populates="student")
+
+
+
+class Room(Base):
+    __tablename__ = "rooms"
+    
+    id = Column(Integer,primary_key = True, index= True)
+    room_number = Column(String, unique= True, index= True)
+    capacity = Column(Integer, nullable=False)
+    rent_per_seat = Column(Numeric(10, 2), nullable=False)
+    status = Column(String, default= "Available")
+    
+    allocations = relationship("Allocation", back_populates="room")
+
+
+
+class Allocation(Base):
+    __tablename__ = "allocations"
+    
+    id = Column(Integer, primary_key= True)
+    student_id = Column(ForeignKey("students.id"), index= True)
+    room_id = Column(ForeignKey("rooms.id"),index = True)
+    assigned_date = Column(Date)
+    vacated_date = Column(Date, nullable=True)
+    is_current = Column(Boolean, default= True)
+    
+    student = relationship("Student", back_populates="allocations")
+    room = relationship("Room", back_populates="allocations")
+    bills = relationship("Bill", back_populates="allocation")
+
+
+class Bill(Base):
+    __tablename__ = "bills"
+    
+    id = Column(Integer,primary_key= True)
+    student_id = Column(ForeignKey("students.id"), index= True)
+    allocatin_id = Column(ForeignKey("allocations.id"), index = True)
+    billing_month = Column(String(7),index= True)
+    amount = Column(Float(10,2))
+    paid_amount = Column(Numeric(10, 2), default=Decimal("0.00"))
+    status = Column(String(20), default= "Unpaid")
+    
+    student = relationship("Student", back_populates= "bills")
+    allocation = relationship("Allocation", back_populates= "bills")
+    
