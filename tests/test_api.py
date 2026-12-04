@@ -9,7 +9,7 @@ STUDENT_USER = {
 ROOM = {"room_number": "101", "capacity": 4, "rent_per_seat": "2500.00"}
 
 STUDENT_INFO = {
-    "name": "Karim",
+    "name": "jessica",
     "phone": "01700000000",
     "roll": "201",
     "department": "EEE",
