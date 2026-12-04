@@ -132,6 +132,12 @@ def create_student(student_data: StudentCreate,db: db_dependency,admin: Annotate
         },
     }
     
+@router.get("/students", status_code=200)
+def get_students(db: db_dependency, admin: Annotated[dict, Depends(verify_admin)]):
+    students = db.query(Student).all()
+    return students
+
+
 @router.put("/students/{student_id}", response_model = StudentOut)
 def update_student(student_id: int, student_data: StudentCreate, db: db_dependency, admin: Annotated[dict, Depends(verify_admin)]):
     student = db.query(Student).filter(Student.id == student_id).first()
@@ -141,3 +147,10 @@ def update_student(student_id: int, student_data: StudentCreate, db: db_dependen
     db.commit()
     db.refresh(student)
     return{"message": "Student updated"}
+
+@router.get("/students/{roll}")
+def get_student(roll: str, db: db_dependency):
+    student = db.query(Student).filter(Student.roll == roll).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return student

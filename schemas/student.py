@@ -12,11 +12,11 @@ class StudentCreate(BaseModel):
     
 class userCreate(BaseModel):
     name: str
-    roll : int
+    roll : str
     department : str
     email: str
     password: str
-    role: Optional[str] = "Student"
+    # role: Optional[str] = "Student"
 
     
     
