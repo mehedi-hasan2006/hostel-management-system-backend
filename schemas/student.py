@@ -3,7 +3,7 @@ from typing import Optional
 
 class StudentCreate(BaseModel):
     name: str
-    roll: str
+    roll: int
     department: str
     phone: str
     guardian_name: Optional[str] = None
@@ -12,7 +12,7 @@ class StudentCreate(BaseModel):
     
 class userCreate(BaseModel):
     name: str
-    roll : str
+    roll : int
     department : str
     email: str
     password: str

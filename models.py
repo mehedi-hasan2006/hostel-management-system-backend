@@ -12,7 +12,7 @@ class User(Base):
     
     id = Column(Integer, primary_key = True)
     name = Column(String(100), nullable = False)
-    roll = Column(String(10), unique=True, index=True, nullable=True)
+    roll = Column(Integer, unique=True, index=True, nullable=True)
     department = Column(String(100), nullable= True)
     email = Column(String(180), unique=True, index=True)
     password = Column("hashed_password", String(255))
@@ -25,7 +25,7 @@ class Student(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
-    roll = Column(String(10), unique = True, index = True, nullable=False)
+    roll = Column(Integer, unique = True, index = True, nullable=False)
     department = Column(String(100), nullable=False)
     phone = Column(String(20), index= True ,nullable=False)
     guardian_name = Column(String(100))

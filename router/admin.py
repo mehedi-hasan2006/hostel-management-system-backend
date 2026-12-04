@@ -38,7 +38,7 @@ class RoomCreate(BaseModel):
 
 class StudentCreate(BaseModel):
     name: str
-    roll: str
+    roll: int
     department: str
     phone: str
     guardian_name: str | None = None
@@ -100,6 +100,7 @@ def list_rooms(db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
 @router.post("/students", dependencies=[Depends(verify_admin)], status_code = status.HTTP_201_CREATED)
 def create_student(student_data: StudentCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
     exsisting_student = db.query(Student).filter(Student.roll == student_data.roll).first()
+    
     if exsisting_student:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -149,7 +150,7 @@ def update_student(student_id: int, student_data: StudentCreate, db: db_dependen
     return{"message": "Student updated"}
 
 @router.get("/students/{roll}")
-def get_student(roll: str, db: db_dependency):
+def get_student(roll: int, db: db_dependency):
     student = db.query(Student).filter(Student.roll == roll).first()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")

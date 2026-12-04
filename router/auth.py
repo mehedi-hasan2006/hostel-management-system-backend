@@ -5,13 +5,13 @@ from fastapi.security import OAuth2PasswordBearer,OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from datetime import datetime, timedelta,timezone
 from database import Sessionlocal
-from models import User
+from models import Student, User
 from sqlalchemy.orm import Session
 from fastapi.responses import JSONResponse
 from passlib.context import CryptContext
 from typing import Annotated
 from jose import jwt,JWTError
-from router.admin import verify_admin
+from router.admin import create_student, verify_admin
 from schemas.student import userCreate
 from dependencies import create_access_token, authenticate_user, db_dependency, user_dependency
 
@@ -31,6 +31,20 @@ def hash_password(password: str):
     return bcrypt_context.hash(password)
 
 
+def create_student_record(db: Session, user_id: int, user_data):
+    student_profile = Student(
+        id = user_id,
+        name = getattr(user_data, "name","") or "",
+        roll = getattr(user_data, "roll", None),
+        department = getattr(user_data, "department","") or "",
+        phone = getattr(user_data, "phone","") or "",
+        guardian_name = getattr(user_data, "guardian_name", None),
+        guardian_phone = getattr(user_data, "guardian_phone", None),
+        address = getattr(user_data, "address", None)
+    )
+    db.add(student_profile)
+    
+
 @router.post("/student/register")
 def register_user(user_data: userCreate, db: db_dependency):
     existing_user = db.query(User).filter(User.email == user_data.email).first()
@@ -46,6 +60,10 @@ def register_user(user_data: userCreate, db: db_dependency):
         password = hashed_password
     )
     db.add(new_user)
+    db.flush()
+    
+    create_student_record(db,new_user.id, user_data)
+    
     db.commit()
     db.refresh(new_user)
 
@@ -68,6 +86,9 @@ def register_student(student_data: userCreate, db: db_dependency):
         role = "Student"
     )
     db.add(new_student)
+    db.flush()
+    create_student_record(db,new_student.id, student_data)
+    
     db.commit()
     db.refresh(new_student)
 
