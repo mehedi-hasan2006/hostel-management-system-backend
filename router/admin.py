@@ -154,6 +154,10 @@ def update_student(current_user : user_dependency, student_data: StudentUpdate, 
     if not student:
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail ="Student not found")
     
+    update_data = student_data.dict(exclude_unset=True)
+    if "roll" in update_data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Roll number cannot be updated")
+    
     for key, value in student_data.model_dump(exclude_unset=True).items():
         setattr(student, key, value)
 
