@@ -45,6 +45,14 @@ class StudentCreate(BaseModel):
     guardian_phone: str | None = None
     address: str | None = None
     
+class StudentUpdate(BaseModel):
+    name: str | None = None
+    department: str | None = None
+    phone: str | None = None
+    guardian_name: str | None = None
+    guardian_phone: str | None = None
+    address: str | None = None
+    
 
 @router.post("/rooms", status_code = status.HTTP_201_CREATED)
 def create_room(room_data: RoomCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
@@ -139,12 +147,16 @@ def get_students(db: db_dependency, admin: Annotated[dict, Depends(verify_admin)
     return students
 
 
-@router.put("/students/{student_id}", response_model = StudentOut)
-def update_student(student_id: int, student_data: StudentCreate, db: db_dependency, admin: Annotated[dict, Depends(verify_admin)]):
-    student = db.query(Student).filter(Student.id == student_id).first()
+@router.put("/students/{student_roll}", status_code = 200)
+def update_student(current_user : user_dependency, student_data: StudentUpdate, db: db_dependency):
+    student = db.query(Student).filter(Student.roll == current_user.roll).first()
+    
     if not student:
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail ="Student not found")
-    student.is_active = False
+    
+    for key, value in student_data.model_dump(exclude_unset=True).items():
+        setattr(student, key, value)
+
     db.commit()
     db.refresh(student)
     return{"message": "Student updated"}
