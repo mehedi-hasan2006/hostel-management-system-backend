@@ -95,7 +95,7 @@ def register_student(student_data: userCreate, db: db_dependency):
     return {"message": "Student registered successfully", "student_id": new_student.id}
 
 
-@router.post("/admin/auth/login")
+@router.post("/login")
 def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm, Depends()]):
     user = authenticate_user(form_data.username, form_data.password,db)
     if not  user:

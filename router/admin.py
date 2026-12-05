@@ -55,7 +55,7 @@ class StudentUpdate(BaseModel):
     
 
 @router.post("/rooms", status_code = status.HTTP_201_CREATED)
-def create_room(room_data: RoomCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+def create_room(room_data: RoomCreate,db: db_dependency):
     existing = db.query(Room).filter(Room.room_number == room_data.room_number).first()
     if existing:
         raise HTTPException(
@@ -87,7 +87,7 @@ def create_room(room_data: RoomCreate,db: db_dependency,admin: Annotated[dict, D
 
 
 @router.get("/rooms", status_code = status.HTTP_200_OK)
-def list_rooms(db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+def list_rooms(db: db_dependency):
     rooms = db.query(Room).all()
     return {
         "status_code": 200,
@@ -105,8 +105,8 @@ def list_rooms(db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
     }
 
 
-@router.post("/students", dependencies=[Depends(verify_admin)], status_code = status.HTTP_201_CREATED)
-def create_student(student_data: StudentCreate,db: db_dependency,admin: Annotated[dict, Depends(verify_admin)]):
+@router.post("/students", status_code = status.HTTP_201_CREATED)
+def create_student(student_data: StudentCreate,db: db_dependency):
     exsisting_student = db.query(Student).filter(Student.roll == student_data.roll).first()
     
     if exsisting_student:
@@ -142,28 +142,12 @@ def create_student(student_data: StudentCreate,db: db_dependency,admin: Annotate
     }
     
 @router.get("/students", status_code=200)
-def get_students(db: db_dependency, admin: Annotated[dict, Depends(verify_admin)]):
+def get_students(db: db_dependency):
     students = db.query(Student).all()
     return students
 
 
-@router.put("/students/{student_roll}", status_code = 200)
-def update_student(current_user : user_dependency, student_data: StudentUpdate, db: db_dependency):
-    student = db.query(Student).filter(Student.roll == current_user.roll).first()
-    
-    if not student:
-        raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail ="Student not found")
-    
-    update_data = student_data.dict(exclude_unset=True)
-    if "roll" in update_data:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Roll number cannot be updated")
-    
-    for key, value in student_data.model_dump(exclude_unset=True).items():
-        setattr(student, key, value)
 
-    db.commit()
-    db.refresh(student)
-    return{"message": "Student updated"}
 
 @router.get("/students/{roll}")
 def get_student(roll: int, db: db_dependency):
